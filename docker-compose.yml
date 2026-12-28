@@ -1,3 +1,5 @@
+# Every port is bound to this machine. The core takes one shared key here, and NATS and the collector ask for
+# none, so nothing on the network around it should reach them.
 name: lattice
 
 x-body-defaults: &body-defaults
@@ -37,7 +39,7 @@ services:
       LATTICE_HEARTBEAT_TIMEOUT_SECONDS: 10
       RUST_LOG: info,lattice=debug
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     read_only: true
     tmpfs:
       - /tmp
@@ -83,7 +85,7 @@ services:
     build:
       context: apps/control-center
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     depends_on:
       - core-api
     read_only: true
@@ -107,7 +109,7 @@ services:
       - postgres-data:/var/lib/postgresql/data
       - ./infrastructure/postgres/migrations:/docker-entrypoint-initdb.d:ro
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
 
   nats:
     image: nats:2.12-alpine
@@ -117,8 +119,8 @@ services:
       - ./infrastructure/nats/nats-server.conf:/etc/nats/nats-server.conf:ro
       - nats-data:/data
     ports:
-      - "4222:4222"
-      - "8222:8222"
+      - "127.0.0.1:4222:4222"
+      - "127.0.0.1:8222:8222"
 
   otel-collector:
     image: otel/opentelemetry-collector-contrib:0.156.0
@@ -127,8 +129,8 @@ services:
     volumes:
       - ./infrastructure/otel/otel-collector.yaml:/etc/otelcol/config.yaml:ro
     ports:
-      - "4317:4317"
-      - "4318:4318"
+      - "127.0.0.1:4317:4317"
+      - "127.0.0.1:4318:4318"
 
   ai-gateway:
     build:

@@ -73,7 +73,7 @@ infrastructure/                PostgreSQL, NATS, and telemetry config
 cp .env.example .env
 ```
 
-Replace `LATTICE_DEV_API_KEY` with at least 32 random characters.
+Set `LATTICE_DEV_API_KEY` in it to at least 32 random characters, such as what `openssl rand -hex 32` prints.
 
 ### 2. Run the mock-body stack with Docker Compose
 
@@ -86,7 +86,7 @@ docker compose --profile ai up --build
 - Core health: `http://localhost:8000/health`
 - AI proposal service when enabled: `http://localhost:8100`
 
-This Compose stack uses mock bodies; camera inspections require the warehouse runner below. Enter the development API key in Control Center. It is held in memory only and disappears on page reload.
+Only this machine can reach these ports. This Compose stack uses mock bodies; camera inspections require the warehouse runner below. Enter the development API key in Control Center. It is held in memory only and disappears on page reload.
 
 ### 3. Native development
 

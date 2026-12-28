@@ -2,6 +2,10 @@ use std::env;
 use std::net::SocketAddr;
 use std::time::Duration;
 
+/// The key `.env.example` held until December 2026. It is printed in this public repository, so
+/// anyone who can reach the listener would have it.
+const PRINTED_KEY: &str = "replace-this-development-key-00000001";
+
 /// Validated process configuration.
 #[derive(Clone)]
 pub struct AppConfig {
@@ -45,12 +49,7 @@ impl AppConfig {
                 let key = env::var("LATTICE_DEV_API_KEY").map_err(|_| {
                     ConfigError("LATTICE_DEV_API_KEY is required in development mode".into())
                 })?;
-                if key.len() < 32 {
-                    return Err(ConfigError(
-                        "development key must contain at least 32 characters".into(),
-                    ));
-                }
-                (key, None)
+                (development_key(key)?, None)
             }
             "oidc" => {
                 let required = |name: &str| {
@@ -136,6 +135,20 @@ impl AppConfig {
     }
 }
 
+fn development_key(key: String) -> Result<String, ConfigError> {
+    if key.len() < 32 {
+        return Err(ConfigError(
+            "LATTICE_DEV_API_KEY must contain at least 32 characters; make one with openssl rand -hex 32".into(),
+        ));
+    }
+    if key == PRINTED_KEY {
+        return Err(ConfigError(
+            "LATTICE_DEV_API_KEY is the example from this repository; make your own with openssl rand -hex 32".into(),
+        ));
+    }
+    Ok(key)
+}
+
 fn parse_seconds(
     name: &'static str,
     default: u64,
@@ -176,3 +189,16 @@ impl std::fmt::Display for ConfigError {
 }
 
 impl std::error::Error for ConfigError {}
+
+#[cfg(test)]
+mod tests {
+    use super::{PRINTED_KEY, development_key};
+
+    #[test]
+    fn a_development_key_is_long_and_not_the_printed_one() {
+        assert!(development_key(String::new()).is_err());
+        assert!(development_key("a".repeat(31)).is_err());
+        assert!(development_key(PRINTED_KEY.into()).is_err());
+        assert!(development_key("a".repeat(32)).is_ok());
+    }
+}
