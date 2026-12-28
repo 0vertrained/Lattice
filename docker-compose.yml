@@ -89,9 +89,10 @@ services:
     depends_on:
       - core-api
     read_only: true
+    # nginx runs as its own user (101), which has to be able to write in the first two.
     tmpfs:
-      - /var/cache/nginx
-      - /var/run
+      - /var/cache/nginx:uid=101,gid=101
+      - /var/run:uid=101,gid=101
       - /tmp
     security_opt:
       - no-new-privileges:true
@@ -99,14 +100,15 @@ services:
       - ALL
 
   postgres:
-    image: postgres:18.4-alpine
+    image: postgres:18.7-alpine
     profiles: ["platform"]
     environment:
       POSTGRES_DB: lattice
       POSTGRES_USER: lattice
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes:
-      - postgres-data:/var/lib/postgresql/data
+      # Where the images of Postgres 18 and later keep their data. They stop if it is mounted one level down.
+      - postgres-data:/var/lib/postgresql
       - ./infrastructure/postgres/migrations:/docker-entrypoint-initdb.d:ro
     ports:
       - "127.0.0.1:5432:5432"
@@ -123,7 +125,7 @@ services:
       - "127.0.0.1:8222:8222"
 
   otel-collector:
-    image: otel/opentelemetry-collector-contrib:0.156.0
+    image: otel/opentelemetry-collector-contrib:0.167.0
     profiles: ["observability"]
     command: ["--config=/etc/otelcol/config.yaml"]
     volumes:
